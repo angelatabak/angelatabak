@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[Je naam] — Freelance [vakgebied]</title>
+<meta name="description" content="[Eén zin: wat je doet en voor wie.]">
+<style>
+:root{--bg:#fbfaf7;--surface:#fff;--text:#1c1b19;--muted:#66625b;--border:#e3dfd7;--accent:#2f6f5e;--accent-ink:#fff}
+@media (prefers-color-scheme: dark){:root{--bg:#141413;--surface:#1e1d1b;--text:#edebe6;--muted:#a29e96;--border:#37352f;--accent:#6fbfa6;--accent-ink:#0f1a17}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header{padding:20px 0;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header nav a{color:var(--muted);text-decoration:none;margin-left:18px}
+.hero{padding:64px 0 48px}
+.hero h1{font-size:clamp(32px,6vw,52px);line-height:1.1;margin:0 0 16px;letter-spacing:-.02em}
+.hero p{font-size:20px;color:var(--muted);max-width:620px}
+.btn{display:inline-block;background:var(--accent);color:var(--accent-ink);padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600;margin-top:12px}
+section{padding:48px 0;border-top:1px solid var(--border)}
+h2{font-size:28px;margin:0 0 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+.card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--muted)}
+ol.steps{padding-left:20px}ol.steps li{margin-bottom:8px}
+footer{padding:32px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <strong>[Je naam]</strong>
+    <nav><a href="#diensten">Diensten</a><a href="#werk">Werk</a><a href="#tarieven">Tarieven</a><a href="#contact">Contact</a></nav>
+  </header>
+
+  <div class="hero">
+    <h1>[Ik help (doelgroep) met (resultaat).]</h1>
+    <p>[Freelance (vakgebied) met X jaar ervaring. Korte zin over wat jou anders maakt.]</p>
+    <a class="btn" href="#contact">Plan een kennismaking</a>
+  </div>
+
+  <section id="diensten">
+    <h2>Diensten</h2>
+    <div class="grid">
+      <div class="card"><h3>[Dienst 1]</h3><p>[Wat de klant krijgt en welk probleem het oplost.]</p></div>
+      <div class="card"><h3>[Dienst 2]</h3><p>[Wat de klant krijgt en welk probleem het oplost.]</p></div>
+      <div class="card"><h3>[Dienst 3]</h3><p>[Wat de klant krijgt en welk probleem het oplost.]</p></div>
+    </div>
+  </section>
+
+  <section id="werk">
+    <h2>Recent werk</h2>
+    <div class="grid">
+      <div class="card"><h3>[Project / klant]</h3><p>[Uitdaging → aanpak → resultaat, liefst met een getal.]</p></div>
+      <div class="card"><h3>[Project / klant]</h3><p>[Uitdaging → aanpak → resultaat.]</p></div>
+      <div class="card"><h3>[Project / klant]</h3><p>[Uitdaging → aanpak → resultaat.]</p></div>
+    </div>
+    <div class="card" style="margin-top:16px"><p>“[Citaat van een tevreden klant.]”<br><strong>— [Naam, functie, bedrijf]</strong></p></div>
+  </section>
+
+  <section id="werkwijze">
+    <h2>Werkwijze</h2>
+    <ol class="steps">
+      <li><strong>Kennismaking</strong> — [gratis gesprek van 30 min over je vraag]</li>
+      <li><strong>Voorstel</strong> — [heldere offerte met planning en prijs]</li>
+      <li><strong>Uitvoering</strong> — [korte lijnen, regelmatige updates]</li>
+      <li><strong>Oplevering</strong> — [evaluatie en nazorg]</li>
+    </ol>
+  </section>
+
+  <section id="tarieven">
+    <h2>Tarieven</h2>
+    <div class="grid">
+      <div class="card"><h3>Per uur</h3><p>[€ .. excl. btw]</p></div>
+      <div class="card"><h3>Per project</h3><p>[Vaste prijs na intake, vanaf € ..]</p></div>
+      <div class="card"><h3>Strippenkaart / retainer</h3><p>[X uur per maand voor € ..]</p></div>
+    </div>
+  </section>
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>[Korte uitnodiging.] Mail naar <a href="mailto:[je@email.nl]">[je@email.nl]</a> of bel [telefoonnummer].</p>
+    <p>[LinkedIn-link]</p>
+  </section>
+
+  <footer>© <span id="y"></span> [Bedrijfsnaam] · KvK [nummer] · Btw-id [nummer]</footer>
+</div>
+<script>document.getElementById('y').textContent = new Date().getFullYear();</script>
+</body>
+</html>

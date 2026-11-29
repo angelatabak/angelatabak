@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freelance Administratie</title>
+<style>
+:root{
+  --bg:#f6f5f2;--surface:#fff;--surface-2:#efede8;--text:#1d1c1a;--muted:#6b6862;
+  --border:#dedad3;--accent:#2f6f5e;--accent-ink:#fff;--danger:#b3412f;--warn:#a8741a;--ok:#2f7a45;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#151514;--surface:#1f1e1c;--surface-2:#2a2926;--text:#ecebe7;--muted:#a19d95;
+    --border:#3a3834;--accent:#6fbfa6;--accent-ink:#0f1a17;--danger:#e7826f;--warn:#e0b25e;--ok:#78c48f;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151514;--surface:#1f1e1c;--surface-2:#2a2926;--text:#ecebe7;--muted:#a19d95;
+  --border:#3a3834;--accent:#6fbfa6;--accent-ink:#0f1a17;--danger:#e7826f;--warn:#e0b25e;--ok:#78c48f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
+header h1{font-size:17px;margin:0}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--border)}
+nav button{border:0;background:none;color:var(--muted);padding:8px 12px;border-radius:8px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button.active{background:var(--surface-2);color:var(--text);font-weight:600}
+main{max-width:980px;margin:0 auto;padding:16px}
+section{display:none}section.active{display:block}
+h2{font-size:18px;margin:8px 0 12px}h3{font-size:15px;margin:20px 0 8px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat .label{color:var(--muted);font-size:13px}.stat .value{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-top:6px}.bar>div{height:100%;background:var(--accent)}
+form.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}
+label{display:block;font-size:12px;color:var(--muted)}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 9px;margin-top:2px}
+button.btn{font:inherit;border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:8px;padding:7px 12px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.link{border:0;background:none;color:var(--danger);cursor:pointer;font:inherit;padding:2px 4px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--surface-2)}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--danger)}
+.muted{color:var(--muted)}.empty{color:var(--muted);padding:12px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+/* Factuur-afdruk */
+#invoiceView{display:none}
+.invoice{background:#fff;color:#111;max-width:760px;margin:0 auto;padding:40px;border-radius:8px}
+.invoice table th,.invoice table td{border-color:#ddd;color:#111}
+.invoice .muted{color:#555}
+@media print{
+  header,nav,main>section,.no-print{display:none!important}
+  body{background:#fff}#invoiceView{display:block!important}.invoice{padding:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Freelance Administratie</h1>
+  <button class="btn" id="themeBtn" title="Licht/donker">◐</button>
+</header>
+<nav id="tabs">
+  <button data-tab="dash" class="active">Overzicht</button>
+  <button data-tab="uren">Uren</button>
+  <button data-tab="facturen">Facturen</button>
+  <button data-tab="klanten">Klanten</button>
+  <button data-tab="leads">Opdrachten</button>
+  <button data-tab="instellingen">Instellingen</button>
+</nav>
+<main>
+  <!-- OVERZICHT -->
+  <section id="dash" class="active">
+    <h2>Overzicht <span class="muted" id="yearLabel"></span></h2>
+    <div class="grid" id="stats"></div>
+    <div class="card">
+      <div class="stat"><span class="label">Urencriterium (1.225 uur per jaar voor ondernemersaftrek)</span></div>
+      <div id="urenCrit"></div>
+    </div>
+    <h3>Btw per kwartaal</h3>
+    <div class="card table-wrap"><table id="btwTable"></table></div>
+    <h3>Follow-ups opdrachten</h3>
+    <div class="card" id="followups"></div>
+  </section>
+
+  <!-- UREN -->
+  <section id="uren">
+    <h2>Uren</h2>
+    <div class="card">
+      <form class="row" id="urenForm">
+        <div><label>Datum<input type="date" name="date" required></label></div>
+        <div><label>Klant<select name="clientId" required></select></label></div>
+        <div style="grid-column:span 2"><label>Omschrijving<input name="desc" required placeholder="Wat heb je gedaan?"></label></div>
+        <div><label>Uren<input type="number" name="hours" step="0.25" min="0" required></label></div>
+        <div><label>Tarief (€/uur)<input type="number" name="rate" step="0.01" min="0" placeholder="van klant"></label></div>
+        <div><label><input type="checkbox" name="nonBillable" style="width:auto"> Niet declarabel</label></div>
+        <div><button class="btn primary">Toevoegen</button></div>
+      </form>
+    </div>
+    <div class="card table-wrap"><table id="urenTable"></table></div>
+  </section>
+
+  <!-- FACTUREN -->
+  <section id="facturen">
+    <h2>Facturen</h2>
+    <div class="card">
+      <p class="muted" style="margin-top:0">Maak een factuur van alle nog niet gefactureerde, declarabele uren van een klant.</p>
+      <form class="row" id="factuurForm">
+        <div><label>Klant<select name="clientId" required></select></label></div>
+        <div><label>Factuurdatum<input type="date" name="date" required></label></div>
+        <div><label>Btw<select name="vat">
+          <option value="21">21%</option><option value="9">9%</option><option value="0">0%</option>
+          <option value="verlegd">Btw verlegd</option><option value="kor">Vrijgesteld (KOR)</option>
+        </select></label></div>
+        <div><button class="btn primary">Factuur maken</button></div>
+      </form>
+    </div>
+    <div class="card table-wrap"><table id="factuurTable"></table></div>
+  </section>
+
+  <!-- KLANTEN -->
+  <section id="klanten">
+    <h2>Klanten</h2>
+    <div class="card">
+      <form class="row" id="klantForm">
+        <div><label>Naam / bedrijf<input name="name" required></label></div>
+        <div><label>Contactpersoon<input name="contact"></label></div>
+        <div><label>E-mail<input type="email" name="email"></label></div>
+        <div style="grid-column:span 2"><label>Adres<input name="address" placeholder="Straat 1, 1234 AB Plaats"></label></div>
+        <div><label>Btw-nummer klant<input name="vatId"></label></div>
+        <div><label>Uurtarief (€)<input type="number" name="rate" step="0.01" min="0"></label></div>
+        <div><label>Betaaltermijn (dagen)<input type="number" name="terms" min="0" value="30"></label></div>
+        <div><button class="btn primary">Klant toevoegen</button></div>
+      </form>
+    </div>
+    <div class="card table-wrap"><table id="klantTable"></table></div>
+  </section>
+
+  <!-- LEADS / OPDRACHTEN -->
+  <section id="leads">
+    <h2>Opdrachten zoeken</h2>
+    <div class="card">
+      <form class="row" id="leadForm">
+        <div style="grid-column:span 2"><label>Opdracht / organisatie<input name="title" required></label></div>
+        <div><label>Bron<input name="source" placeholder="LinkedIn, netwerk, platform…"></label></div>
+        <div><label>Status<select name="status"></select></label></div>
+        <div><label>Waarde (€, schatting)<input type="number" name="value" min="0" step="1"></label></div>
+        <div><label>Follow-up op<input type="date" name="followUp"></label></div>
+        <div style="grid-column:span 2"><label>Notitie / link<input name="note"></label></div>
+        <div><button class="btn primary">Toevoegen</button></div>
+      </form>
+    </div>
+    <div class="card table-wrap"><table id="leadTable"></table></div>
+  </section>
+
+  <!-- INSTELLINGEN -->
+  <section id="instellingen">
+    <h2>Instellingen</h2>
+    <div class="card">
+      <p class="muted" style="margin-top:0">Deze gegevens komen op je facturen. Een factuur moet o.a. je naam, adres, KvK-nummer en btw-id bevatten.</p>
+      <form class="row" id="settingsForm">
+        <div><label>Bedrijfsnaam<input name="company"></label></div>
+        <div><label>Je naam<input name="name"></label></div>
+        <div style="grid-column:span 2"><label>Adres<input name="address"></label></div>
+        <div><label>E-mail<input name="email"></label></div>
+        <div><label>Telefoon<input name="phone"></label></div>
+        <div><label>KvK-nummer<input name="kvk"></label></div>
+        <div><label>Btw-id<input name="vatId" placeholder="NL000000000B01"></label></div>
+        <div><label>IBAN<input name="iban"></label></div>
+        <div><label>Standaard uurtarief (€)<input type="number" name="rate" step="0.01" min="0"></label></div>
+        <div><button class="btn primary">Opslaan</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Back-up</h3>
+      <p class="muted">Je gegevens staan alleen in deze browser. Download regelmatig een back-up.</p>
+      <div class="actions">
+        <button class="btn" id="exportBtn">Back-up downloaden</button>
+        <label class="btn" style="color:var(--text);font-size:15px;cursor:pointer">Back-up terugzetten<input type="file" id="importFile" accept="application/json" hidden></label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="invoiceView">
+  <div class="actions no-print" style="justify-content:center;padding:16px">
+    <button class="btn primary" onclick="window.print()">Afdrukken / PDF</button>
+    <button class="btn" id="closeInvoice">Sluiten</button>
+  </div>
+  <div class="invoice" id="invoiceBody"></div>
+</div>
+
+<script>
+const KEY = 'freelance-admin-v1';
+const LEAD_STATUSES = ['Nieuw','Gesolliciteerd','Gesprek','Offerte','Gewonnen','Verloren'];
+const blank = () => ({settings:{}, clients:[], hours:[], invoices:[], leads:[]});
+let db = load();
+
+function load(){
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.clients) return Object.assign(blank(), d); } catch(e){}
+  return blank();
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){ alert('Opslaan mislukt: maak een back-up.'); } render(); }
+const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur = n => new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(n||0);
+const fmtDate = d => d ? new Date(d+'T00:00').toLocaleDateString('nl-NL') : '';
+const today = () => new Date().toISOString().slice(0,10);
+const client = cid => db.clients.find(c => c.id === cid) || {name:'(verwijderd)'};
+const formData = f => Object.fromEntries(new FormData(f));
+const vatRate = v => isNaN(+v) ? 0 : +v;
+const addDays = (d,n) => { const x = new Date(d+'T00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
+
+// Thema
+const savedTheme = (()=>{ try { return localStorage.getItem('freelance-theme'); } catch(e){ return null; } })();
+if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+document.getElementById('themeBtn').onclick = () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const next = dark ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('freelance-theme', next); } catch(e){}
+};
+
+// Tabs
+document.getElementById('tabs').onclick = e => {
+  const t = e.target.dataset.tab; if (!t) return;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('active', s.id === t));
+};
+
+// Formulieren
+document.getElementById('klantForm').onsubmit = e => {
+  e.preventDefault(); const d = formData(e.target);
+  db.clients.push({id:id(), ...d, rate:+d.rate||0, terms:+d.terms||30}); e.target.reset(); save();
+};
+document.getElementById('urenForm').onsubmit = e => {
+  e.preventDefault(); const d = formData(e.target); const c = client(d.clientId);
+  const rate = d.rate !== '' ? +d.rate : (c.rate || +db.settings.rate || 0);
+  db.hours.push({id:id(), date:d.date, clientId:d.clientId, desc:d.desc, hours:+d.hours, rate, billable:!d.nonBillable, invoiceId:null});
+  e.target.desc.value=''; e.target.hours.value=''; save();
+};
+document.getElementById('factuurForm').onsubmit = e => {
+  e.preventDefault(); const d = formData(e.target);
+  const lines = db.hours.filter(h => h.clientId === d.clientId && h.billable && !h.invoiceId);
+  if (!lines.length) return alert('Geen openstaande declarabele uren voor deze klant.');
+  const year = d.date.slice(0,4);
+  const seq = db.invoices.filter(i => i.number.startsWith(year)).length + 1;
+  const subtotal = lines.reduce((s,h) => s + h.hours*h.rate, 0);
+  const vat = subtotal * vatRate(d.vat) / 100;
+  const inv = {id:id(), number:`${year}-${String(seq).padStart(3,'0')}`, clientId:d.clientId, date:d.date,
+    due:addDays(d.date, client(d.clientId).terms || 30), vatType:d.vat, subtotal, vat, total:subtotal+vat,
+    lineIds:lines.map(h=>h.id), paid:false};
+  lines.forEach(h => h.invoiceId = inv.id);
+  db.invoices.push(inv); save(); showInvoice(inv.id);
+};
+document.getElementById('leadForm').onsubmit = e => {
+  e.preventDefault(); const d = formData(e.target);
+  db.leads.push({id:id(), ...d, value:+d.value||0, created:today()}); e.target.reset(); save();
+};
+document.getElementById('settingsForm').onsubmit = e => {
+  e.preventDefault(); db.settings = formData(e.target); save(); alert('Opgeslagen.');
+};
+
+// Acties in tabellen
+document.body.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const {act, id:rid} = b.dataset;
+  if (act === 'delHour') { const h = db.hours.find(x=>x.id===rid); if (h.invoiceId) return alert('Al gefactureerd.'); db.hours = db.hours.filter(x=>x.id!==rid); }
+  if (act === 'delClient') { if (db.hours.some(h=>h.clientId===rid)) return alert('Deze klant heeft uren; verwijder die eerst.'); if(!confirm('Klant verwijderen?')) return; db.clients = db.clients.filter(x=>x.id!==rid); }
+  if (act === 'togglePaid') { const i = db.invoices.find(x=>x.id===rid); i.paid = !i.paid; i.paidDate = i.paid ? today() : null; }
+  if (act === 'viewInv') return showInvoice(rid);
+  if (act === 'delInv') {
+    if (!confirm('Factuur verwijderen? Doe dit alleen bij een fout vóór verzending — factuurnummers moeten doorlopend zijn.')) return;
+    db.hours.forEach(h => { if (h.invoiceId === rid) h.invoiceId = null; }); db.invoices = db.invoices.filter(x=>x.id!==rid);
+  }
+  if (act === 'delLead') db.leads = db.leads.filter(x=>x.id!==rid);
+  save();
+});
+document.body.addEventListener('change', e => {
+  if (e.target.dataset.leadStatus) { db.leads.find(l=>l.id===e.target.dataset.leadStatus).status = e.target.value; save(); }
+});
+
+// Back-up
+document.getElementById('exportBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
+  a.download = `freelance-backup-${today()}.json`; a.click();
+};
+document.getElementById('importFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!d.clients) throw 0;
+    if (confirm('Huidige gegevens vervangen door deze back-up?')) { db = Object.assign(blank(), d); save(); }
+  } catch(_) { alert('Dit is geen geldig back-upbestand.'); }
+  e.target.value = '';
+};
+
+// Factuur tonen
+function showInvoice(iid){
+  const inv = db.invoices.find(i=>i.id===iid), c = client(inv.clientId), s = db.settings;
+  const lines = db.hours.filter(h => inv.lineIds.includes(h.id)).sort((a,b)=>a.date.localeCompare(b.date));
+  const vatLabel = {verlegd:'Btw verlegd', kor:'Vrijgesteld van btw (KOR)'}[inv.vatType] || `Btw ${inv.vatType}%`;
+  document.getElementById('invoiceBody').innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap">
+      <div><h2 style="margin:0">${esc(s.company||s.name||'[Je bedrijfsnaam]')}</h2>
+        <div class="muted">${esc(s.name)}<br>${esc(s.address)}<br>${esc(s.email)} ${esc(s.phone)}</div></div>
+      <div style="text-align:right"><h2 style="margin:0">Factuur</h2>
+        <div>Nummer: <b>${esc(inv.number)}</b><br>Datum: ${fmtDate(inv.date)}<br>Vervaldatum: ${fmtDate(inv.due)}</div></div>
+    </div>
+    <div style="margin:28px 0"><b>Aan:</b><br>${esc(c.name)}<br>${c.contact?'t.a.v. '+esc(c.contact)+'<br>':''}${esc(c.address)}${c.vatId?'<br>Btw-nr: '+esc(c.vatId):''}</div>
+    <table><thead><tr><th>Datum</th><th>Omschrijving</th><th class="num">Uren</th><th class="num">Tarief</th><th class="num">Bedrag</th></tr></thead><tbody>
+    ${lines.map(h=>`<tr><td>${fmtDate(h.date)}</td><td>${esc(h.desc)}</td><td class="num">${h.hours}</td><td class="num">${eur(h.rate)}</td><td class="num">${eur(h.hours*h.rate)}</td></tr>`).join('')}
+    </tbody><tfoot>
+      <tr><td colspan="4" class="num">Subtotaal</td><td class="num">${eur(inv.subtotal)}</td></tr>
+      <tr><td colspan="4" class="num">${vatLabel}</td><td class="num">${eur(inv.vat)}</td></tr>
+      <tr><td colspan="4" class="num"><b>Totaal</b></td><td class="num"><b>${eur(inv.total)}</b></td></tr>
+    </tfoot></table>
+    ${inv.vatType==='verlegd'?'<p>Btw verlegd naar de afnemer.</p>':''}
+    <p style="margin-top:28px">Graag het totaalbedrag vóór ${fmtDate(inv.due)} overmaken op <b>${esc(s.iban||'[IBAN]')}</b> t.n.v. ${esc(s.company||s.name)}, o.v.v. factuurnummer ${esc(inv.number)}.</p>
+    <p class="muted" style="font-size:13px">KvK: ${esc(s.kvk||'[KvK]')} · Btw-id: ${esc(s.vatId||'[btw-id]')}</p>`;
+  document.getElementById('invoiceView').style.display='block';
+  document.querySelector('main').style.display='none';
+  window.scrollTo(0,0);
+}
+document.getElementById('closeInvoice').onclick = () => {
+  document.getElementById('invoiceView').style.display='none'; document.querySelector('main').style.display='';
+};
+
+// Render
+function render(){
+  const year = new Date().getFullYear().toString();
+  document.getElementById('yearLabel').textContent = year;
+  const clientOpts = db.clients.length ? db.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('') : '<option value="">Voeg eerst een klant toe</option>';
+  document.querySelectorAll('select[name=clientId]').forEach(s => { const v = s.value; s.innerHTML = clientOpts; if (v) s.value = v; });
+  document.querySelector('#leadForm select[name=status]').innerHTML = LEAD_STATUSES.map(s=>`<option>${s}</option>`).join('');
+  document.querySelectorAll('input[type=date][name=date]').forEach(i => { if (!i.value) i.value = today(); });
+  const sf = document.getElementById('settingsForm');
+  Object.entries(db.settings).forEach(([k,v]) => { if (sf[k]) sf[k].value = v; });
+
+  // Overzicht
+  const hy = db.hours.filter(h=>h.date.startsWith(year));
+  const totalHours = hy.reduce((s,h)=>s+h.hours,0);
+  const iy = db.invoices.filter(i=>i.date.startsWith(year));
+  const revenue = iy.reduce((s,i)=>s+i.subtotal,0);
+  const open = db.invoices.filter(i=>!i.paid);
+  const overdue = open.filter(i=>i.due < today());
+  const unbilled = db.hours.filter(h=>h.billable && !h.invoiceId).reduce((s,h)=>s+h.hours*h.rate,0);
+  const stats = [
+    ['Omzet (excl. btw)', eur(revenue)], ['Uren gewerkt', totalHours.toLocaleString('nl-NL')],
+    ['Nog te factureren', eur(unbilled)], ['Openstaand', eur(open.reduce((s,i)=>s+i.total,0)) + (overdue.length?` <span class="pill bad">${overdue.length} te laat</span>`:'')],
+  ];
+  document.getElementById('stats').innerHTML = stats.map(([l,v])=>`<div class="card stat"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('');
+  const pct = Math.min(100, totalHours/1225*100);
+  document.getElementById('urenCrit').innerHTML = `<div class="value" style="font-size:18px">${totalHours.toLocaleString('nl-NL')} / 1.225 uur</div><div class="bar"><div style="width:${pct}%"></div></div>
+    <div class="muted" style="font-size:13px;margin-top:4px">Ook niet-declarabele uren (acquisitie, administratie) tellen mee.</div>`;
+  const q = [1,2,3,4].map(n => {
+    const inQ = iy.filter(i => Math.ceil(+i.date.slice(5,7)/3) === n);
+    return [n, inQ.reduce((s,i)=>s+i.subtotal,0), inQ.reduce((s,i)=>s+i.vat,0)];
+  });
+  document.getElementById('btwTable').innerHTML = `<thead><tr><th>Kwartaal</th><th class="num">Omzet</th><th class="num">Btw te betalen</th><th>Aangifte uiterlijk</th></tr></thead><tbody>
+    ${q.map(([n,o,v])=>`<tr><td>Q${n}</td><td class="num">${eur(o)}</td><td class="num">${eur(v)}</td><td class="muted">${['30 april','31 juli','31 oktober','31 januari'][n-1]}</td></tr>`).join('')}</tbody>`;
+  const fu = db.leads.filter(l=>l.followUp && !['Gewonnen','Verloren'].includes(l.status)).sort((a,b)=>a.followUp.localeCompare(b.followUp));
+  document.getElementById('followups').innerHTML = fu.length ? fu.map(l=>`<div>${l.followUp<=today()?'<span class="pill warn">nu</span>':'<span class="pill">'+fmtDate(l.followUp)+'</span>'} ${esc(l.title)} <span class="muted">· ${esc(l.status)}</span></div>`).join('') : '<div class="empty">Geen geplande follow-ups.</div>';
+
+  // Uren
+  const hs = [...db.hours].sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('urenTable').innerHTML = hs.length ? `<thead><tr><th>Datum</th><th>Klant</th><th>Omschrijving</th><th class="num">Uren</th><th class="num">Bedrag</th><th>Status</th><th></th></tr></thead><tbody>
+    ${hs.map(h=>`<tr><td>${fmtDate(h.date)}</td><td>${esc(client(h.clientId).name)}</td><td>${esc(h.desc)}</td><td class="num">${h.hours}</td><td class="num">${h.billable?eur(h.hours*h.rate):'—'}</td>
+    <td>${!h.billable?'<span class="pill">intern</span>':h.invoiceId?'<span class="pill ok">gefactureerd</span>':'<span class="pill warn">open</span>'}</td>
+    <td>${h.invoiceId?'':`<button class="link" data-act="delHour" data-id="${h.id}">×</button>`}</td></tr>`).join('')}</tbody>` : '<tr><td class="empty">Nog geen uren geregistreerd.</td></tr>';
+
+  // Facturen
+  const inv = [...db.invoices].sort((a,b)=>b.number.localeCompare(a.number));
+  document.getElementById('factuurTable').innerHTML = inv.length ? `<thead><tr><th>Nr.</th><th>Klant</th><th>Datum</th><th class="num">Totaal</th><th>Status</th><th></th></tr></thead><tbody>
+    ${inv.map(i=>`<tr><td><a href="#" data-act="viewInv" data-id="${i.id}">${esc(i.number)}</a></td><td>${esc(client(i.clientId).name)}</td><td>${fmtDate(i.date)}</td><td class="num">${eur(i.total)}</td>
+    <td><button class="btn" data-act="togglePaid" data-id="${i.id}">${i.paid?'<span class="pill ok">betaald</span>':i.due<today()?'<span class="pill bad">te laat</span>':'<span class="pill warn">open</span>'}</button></td>
+    <td><button class="link" data-act="delInv" data-id="${i.id}">×</button></td></tr>`).join('')}</tbody>` : '<tr><td class="empty">Nog geen facturen.</td></tr>';
+
+  // Klanten
+  document.getElementById('klantTable').innerHTML = db.clients.length ? `<thead><tr><th>Naam</th><th>Contact</th><th class="num">Tarief</th><th class="num">Uren totaal</th><th></th></tr></thead><tbody>
+    ${db.clients.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.contact)}<br><span class="muted">${esc(c.email)}</span></td><td class="num">${eur(c.rate)}</td>
+    <td class="num">${db.hours.filter(h=>h.clientId===c.id).reduce((s,h)=>s+h.hours,0)}</td><td><button class="link" data-act="delClient" data-id="${c.id}">×</button></td></tr>`).join('')}</tbody>` : '<tr><td class="empty">Nog geen klanten.</td></tr>';
+
+  // Leads
+  const ls = [...db.leads].sort((a,b)=>LEAD_STATUSES.indexOf(a.status)-LEAD_STATUSES.indexOf(b.status));
+  const pipeline = db.leads.filter(l=>!['Gewonnen','Verloren'].includes(l.status)).reduce((s,l)=>s+l.value,0);
+  document.getElementById('leadTable').innerHTML = ls.length ? `<caption style="text-align:left;padding-bottom:8px" class="muted">Open pijplijn: ${eur(pipeline)}</caption>
+    <thead><tr><th>Opdracht</th><th>Bron</th><th>Status</th><th class="num">Waarde</th><th>Follow-up</th><th></th></tr></thead><tbody>
+    ${ls.map(l=>`<tr><td>${esc(l.title)}${l.note?`<br><span class="muted">${esc(l.note)}</span>`:''}</td><td>${esc(l.source)}</td>
+    <td><select data-lead-status="${l.id}">${LEAD_STATUSES.map(s=>`<option ${s===l.status?'selected':''}>${s}</option>`).join('')}</select></td>
+    <td class="num">${l.value?eur(l.value):''}</td><td>${fmtDate(l.followUp)}</td><td><button class="link" data-act="delLead" data-id="${l.id}">×</button></td></tr>`).join('')}</tbody>` : '<tr><td class="empty">Nog geen opdrachten. Voeg leads toe die je wilt opvolgen.</td></tr>';
+}
+document.addEventListener('click', e => { if (e.target.matches('a[data-act]')) e.preventDefault(); }, true);
+render();
+</script>
+</body>
+</html>
