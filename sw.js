@@ -1,6 +1,6 @@
 /* Service worker voor Siña Papiamentu — maakt de app installeerbaar en offline bruikbaar.
    Bump CACHE bij een nieuwe versie zodat oude bestanden opgeruimd worden. */
-const CACHE = "sina-pap-v2";
+const CACHE = "sina-pap-v3";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"

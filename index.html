@@ -1130,13 +1130,13 @@ const GRAMMAR=[
 ];
 
 /* ================= STATE ================= */
-const APP_VERSION="1.2", APP_DATE="november 2026";
+const APP_VERSION="1.3", APP_DATE="december 2026";
 const WHATSNEW=[
+"Oefenen op de fiets: handsfree luistersessie die doorspeelt met je scherm op slot",
 "Lesa — korte leesteksten op vier niveaus (met vertaal-knop)",
 "Shadow-modus: luister en spreek zinnen na met de echte stem",
 "Feedback op je gesprek met Claude → je fouten komen terug in Repasá",
 "Niveautest om op het juiste niveau te beginnen",
-"43 nieuwe woorden voor echte gesprekken (verbindingswoorden & reageren)",
 "Installeerbaar als app op je beginscherm + offline te gebruiken"];
 const LS="sina_pap_v1";
 let S=load();
@@ -1702,6 +1702,83 @@ function shadowStep(){
     r.start();}catch(e){$("#heardS").textContent="Spraakherkenning niet beschikbaar — zeg het gewoon hardop na.";}};
 }
 
+/* ---- Oefenen onderweg: één doorlopend audiospoor, speelt door met scherm op slot ---- */
+let RIDE=null, RIDE_URL=null;
+function rideSet(){
+  const due=dueIds(), started=IDS.filter(id=>st(id));
+  let ids=shuffle([...new Set([...due,...started])]);
+  if(ids.length<8)ids=LEVELS[0].ids.concat(LEVELS[1].ids).flatMap(did=>{const d=DECKS.find(x=>x.id===did);return d?d.cards.map(c=>did+":"+c[0]):[];});
+  /* alleen zinnen met echte stem; die kunnen we aan elkaar plakken */
+  return ids.filter(id=>window.PAP_AUDIO&&window.PAP_AUDIO[ALL[id].p]).slice(0,30);
+}
+function dataUriToU8(uri){const b=atob(uri.split(",")[1]);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function encodeWav(samples,rate){
+  const n=samples.length,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  const wr=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  wr(0,"RIFF");v.setUint32(4,36+n*2,true);wr(8,"WAVE");wr(12,"fmt ");
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  wr(36,"data");v.setUint32(40,n*2,true);
+  let o=44;for(let i=0;i<n;i++){let s=Math.max(-1,Math.min(1,samples[i]));v.setInt16(o,s<0?s*0x8000:s*0x7FFF,true);o+=2;}
+  return buf;
+}
+async function rideBuild(ids){
+  let AC;try{AC=new (window.AudioContext||window.webkitAudioContext)({sampleRate:22050});}
+  catch(e){AC=new (window.AudioContext||window.webkitAudioContext)();}
+  const sr=AC.sampleRate, bufs=[];
+  for(const id of ids){
+    const src=window.PAP_AUDIO[ALL[id].p];if(!src)continue;
+    try{const ab=dataUriToU8(src).buffer;const b=await AC.decodeAudioData(ab);bufs.push(b);}catch(e){}
+  }
+  if(!bufs.length){try{AC.close();}catch(e){}return null;}
+  const gRep=Math.round(sr*0.6), gNext=Math.round(sr*1.3), lead=Math.round(sr*0.4);
+  let total=lead;bufs.forEach(b=>{total+=b.length+gRep+b.length+gNext;});
+  const out=new Float32Array(total);let o=lead;
+  for(const b of bufs){const ch=b.getChannelData(0);
+    out.set(ch,o);o+=ch.length+gRep;out.set(ch,o);o+=ch.length+gNext;}
+  try{AC.close();}catch(e){}
+  return new Blob([encodeWav(out,sr)],{type:"audio/wav"});
+}
+function rideStart(){
+  const ids=rideSet();
+  RIDE={ids,ready:false,err:""};
+  if(!ids.length){RIDE.err=(window.PAP_AUDIO&&Object.keys(window.PAP_AUDIO).length)?
+    "Nog geen zinnen om te oefenen — leer eerst een paar kaarten.":
+    "Deze modus heeft de echte Papiamentu-stem nodig. Voeg die eenmalig toe via het Colab-notebook (zie README) en probeer dan opnieuw.";
+    rideView();return;}
+  rideView();
+  rideBuild(ids).then(blob=>{
+    if(!RIDE)return;
+    if(!blob){RIDE.err="Kon de audio niet samenstellen — probeer opnieuw.";rideView();return;}
+    if(RIDE_URL){try{URL.revokeObjectURL(RIDE_URL);}catch(e){}}
+    RIDE_URL=URL.createObjectURL(blob);RIDE.ready=true;rideView();
+  });
+}
+function rideView(){
+  const C=RIDE;if(!C)return;
+  $("#view").innerHTML=`
+  <div class="sess-top"><button class="xbtn" id="quit" title="Stoppen">✕</button>
+    <div style="flex:1"><span class="eyebrow">Oefenen onderweg · handsfree</span></div></div>
+  ${C.err?`<div class="feedback no" style="margin-top:12px"><b>Even niet.</b> ${esc(C.err)}</div>`:
+  !C.ready?`<div class="qcard"><p class="eyebrow">Luistersessie klaarmaken…</p>
+    <div class="mid">Ik plak ${C.ids.length} zinnen aan elkaar tot één spoor. Momentje…</div></div>`:
+  `<div class="panel">
+    <p class="eyebrow">Klaar · ${C.ids.length} zinnen</p>
+    <p style="margin:4px 0 12px">Tik op <b>Afspelen</b>, stop je telefoon in je zak en luister. Elke zin klinkt twee keer, met een pauze om hardop na te zeggen. Het spoor speelt door met het scherm op slot, net als een podcast.</p>
+    <audio id="rideaudio" controls autoplay playsinline src="${RIDE_URL}" style="width:100%"></audio>
+    <button class="cta" id="rideplay" style="margin-top:12px">Afspelen</button>
+  </div>
+  <div class="browse" style="margin-top:14px">${C.ids.map(id=>`<div class="brow"><span class="pap">${esc(ALL[id].p)}</span><small>${esc(ALL[id].e)}</small></div>`).join("")}</div>`}`;
+  $("#quit").onclick=()=>{try{const a=$("#rideaudio");if(a)a.pause();}catch(e){}RIDE=null;render();};
+  if(C.ready){
+    const a=$("#rideaudio");
+    if("mediaSession" in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:"Luistersessie",artist:"Siña Papiamentu"});}catch(e){}}
+    const play=()=>{if(a)a.play().catch(()=>{});};
+    $("#rideplay").onclick=play;
+    if(a){a.onended=()=>{bumpStreak();};play();}
+  }
+}
+
 /* ---- Niveautest: plaats de leerling op het juiste niveau ---- */
 let PT=null;
 function ptCards(){const out=[];
@@ -1944,6 +2021,12 @@ function grammar(){
   <div class="panel"><button class="cta" id="shadowbtn">Start shadow-ronde</button>
     <p class="subtle" style="margin:10px 0 0">Een ronde van maximaal 15 zinnen uit de woorden die je al leert (of de Overlevingskit als je net begint).</p></div>
 
+  <p class="eyebrow" style="margin-top:28px">Onderweg · handsfree</p>
+  <h2 style="margin-top:4px">Oefenen op de fiets — luistersessie</h2>
+  <p class="subtle">Eén doorlopend audiospoor dat blijft spelen met je telefoon in je zak en het scherm op slot, net als een podcast. Elke zin klinkt twee keer, met een pauze om hardop na te zeggen. Perfect voor onderweg. (Gebruikt de echte stem.)</p>
+  <div class="panel"><button class="cta" id="ridebtn">Maak luistersessie</button>
+    <p class="subtle" style="margin:10px 0 0">Tot 30 zinnen uit je herhalingen en geleerde woorden. Tik op Afspelen, stop je telefoon weg en luister.</p></div>
+
   <p class="eyebrow" style="margin-top:28px">Spreken &amp; luisteren</p>
   <h2 style="margin-top:4px">Kombersashon — dialogen</h2>
   <p class="subtle">Echte gesprekken, zin voor zin. Tik op een regel om hem te horen — of <b>speel zelf een rol</b>: de app zegt de regels van je gesprekspartner, jij moet jouw regels in het Papiamentu zeggen.</p>
@@ -1992,6 +2075,7 @@ function grammar(){
     doc.querySelectorAll(".rtr").forEach(s=>s.hidden=!hidden);
     b.textContent=hidden?"Vertaling verbergen":"Vertaling tonen";});
   const shb=$("#shadowbtn");if(shb)shb.onclick=()=>shadowStart(shadowSet());
+  const rdb=$("#ridebtn");if(rdb)rdb.onclick=rideStart;
   $("#prlines").onclick=()=>{TAB="home";renderTabs();deckView("dialog");};
   $("#view").querySelectorAll(".convbtn").forEach(b=>b.onclick=()=>convStart(+b.dataset.di,b.dataset.role));
   if(S.apikey)$("#view").querySelectorAll("button.scenbtn").forEach(b=>b.onclick=()=>aiStart(+b.dataset.i));
