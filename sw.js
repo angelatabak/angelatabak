@@ -1,6 +1,6 @@
 /* Service worker voor Siña Papiamentu — maakt de app installeerbaar en offline bruikbaar.
    Bump CACHE bij een nieuwe versie zodat oude bestanden opgeruimd worden. */
-const CACHE = "sina-pap-v2";
+const CACHE = "sina-pap-v4";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"
@@ -44,6 +44,19 @@ self.addEventListener("fetch", e => {
     return;
   }
 
+  /* de echte stem is groot (7 MB): speel uit de cache, maar kijk op de achtergrond of er
+     een nieuwere versie op GitHub staat. Die is dan de volgende keer dat je de app opent actief. */
+  if (url.pathname.endsWith("/audio-pap.js")) {
+    e.respondWith((async () => {
+      const cached = await caches.match(req);
+      if (cached) { e.waitUntil(refreshAudio(req, cached.headers.get("etag"))); return cached; }
+      const res = await fetch(req);
+      if (res.ok) { const c = await caches.open(CACHE); await c.put(req, res.clone()); }
+      return res;
+    })());
+    return;
+  }
+
   /* overige eigen bestanden (audio, iconen, manifest): cache-first, scheelt data */
   e.respondWith((async () => {
     const cached = await caches.match(req);
@@ -55,3 +68,14 @@ self.addEventListener("fetch", e => {
     } catch (err) { throw err; }
   })());
 });
+
+async function refreshAudio(req, oldTag) {
+  try {
+    const head = await fetch(req.url, { method: "HEAD", cache: "no-store" });
+    const bare = t => (t || "").replace(/^W\//, "");
+    const tag = head.ok ? bare(head.headers.get("etag")) : "";
+    if (!tag || tag === bare(oldTag)) return;
+    const res = await fetch(req.url, { cache: "no-store" });
+    if (res.ok) { const c = await caches.open(CACHE); await c.put(req, res); }
+  } catch (err) {}  /* offline: volgende keer weer proberen */
+}
