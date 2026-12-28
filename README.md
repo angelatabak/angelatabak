@@ -9,6 +9,8 @@ Een snelle, op leerwetenschap gebaseerde Papiamentu-leerapp voor Nederlandstalig
 - **621 meest gebruikte woorden & zinnen** in 36 themadecks, verdeeld over 4 niveaus (Fundeshi → Konstruí → Amplia → Konversá), geordend op bruikbaarheid — overlevingszinnen eerst. Inclusief verbindingswoorden en gespreksuitdrukkingen voor conversatieniveau.
 - **6 praktijkdialogen** (o.a. iemand ontmoeten, de markt, de taxi, een feestje) met tik-om-te-luisteren regels, plus een bijpassend flashcard-deck.
 - **Lesa — korte leesteksten** op vier niveaus: lees eerst alleen het Papiamentu, tik dan de vertaling aan om te controleren (begrijpbare input is de snelste weg naar vlotheid).
+- **Skucha — luisterstukjes**: gesprekjes, een voicemail, weerberichten, een omroepbericht en radionieuws. Eerst luisteren zonder tekst, dan drie vragen, dan pas meelezen.
+- **Oefenen op de fiets**: losse zinnen of hele gesprekken en verhalen als één audiospoor dat doorspeelt met je scherm op slot.
 - **Shadow-modus**: hoor een zin en zeg hem meteen hardop na — met de echte Papiamentu-stem traint dit je uitspraak en ritme.
 - **Niveautest** aan de start: niet helemaal nieuw? Een korte test plaatst je op het juiste niveau in plaats van bij nul.
 - **Spaced repetition (SM-2)**: herhalingen komen precies vóórdat je zou vergeten. Onderzoek laat ~85% retentie zien versus ~22% bij stampen.
@@ -28,8 +30,8 @@ Gebruikt de spelling van Curaçao/Bonaire (*Papiamentu*); het grammaticadeel leg
 De app gebruikt standaard een Spaanse reservestem. Zo vervang je die door een **echte Papiamentu AI-stem** (Meta's gratis `mms-tts-pap`-model):
 
 1. **Open het notebook in Google Colab** (gratis, werkt in je browser, alleen een Google-account nodig): ga naar [colab.research.google.com](https://colab.research.google.com) → tabblad **GitHub** → plak de URL van dit repository → klik op `generate_audio.ipynb`.
-2. Klik bovenin op **Runtime → Alles uitvoeren** en wacht 10–20 minuten. Je hoeft niets aan te passen. Aan het einde hoor je een voorbeeldzin en downloadt je browser automatisch één bestand: **`audio-pap.js`**.
-3. **Upload dat bestand hier op GitHub**: open dit repository → klik op **Add file → Upload files** → sleep `audio-pap.js` erin → klik **Commit changes**. (Het vervangt het lege plaatshouder-bestand.)
+2. Klik bovenin op **Runtime → Alles uitvoeren** en wacht ongeveer 5 tot 10 minuten (eerder gemaakte audio wordt hergebruikt). Je hoeft niets aan te passen. Aan het einde hoor je een voorbeeldzin en downloadt je browser automatisch één bestand: **`audio-pap.js`**.
+3. **Upload dat bestand hier op GitHub**: open dit repository → klik op **Add file → Upload files** → sleep `audio-pap.js` erin → klik **Commit changes**. (Het vervangt het oude bestand. Heet je download `audio-pap (1).js`, hernoem hem dan eerst naar precies `audio-pap.js`.) De app haalt het nieuwe bestand op de achtergrond op; bij de keer erna dat je hem opent, hoor je de nieuwe audio.
 4. Klaar! De app gebruikt vanaf nu automatisch de echte stem — je ziet het aan de tooltip van de audioknop: *"echte Papiamentu-stem ✓"*. Werkt het ergens niet, dan valt de app vanzelf terug op de reservestem.
 
 ## Papia ku Claude — AI-gesprekspartner
